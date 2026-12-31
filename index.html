@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sea Turtle Daily Deaths — Slow-Motion Neon Line Graph</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #060913;
+      --bg-panel: #0d1324;
+      --neon-cyan: #22d3ee;
+      --neon-pink: #f472b6;
+      --neon-violet: #a78bfa;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-base);
+      color: #e2e8f0;
+      overflow-x: hidden;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Rainbow-accented neon frame */
+    .neon-frame {
+      position: relative;
+      border-radius: 1.25rem;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.92), rgba(7, 11, 22, 0.96));
+    }
+
+    .neon-frame::before {
+      content: "";
+      position: absolute;
+      inset: -1.5px;
+      border-radius: 1.35rem;
+      background: linear-gradient(
+        120deg,
+        #22d3ee,
+        #38bdf8,
+        #a78bfa,
+        #f472b6,
+        #34d399,
+        #22d3ee
+      );
+      background-size: 300% 300%;
+      animation: rainbowShift 9s ease infinite;
+      z-index: -1;
+      opacity: 0.72;
+      filter: blur(0.5px);
+    }
+
+    .neon-title-gradient {
+      background: linear-gradient(90deg, #22d3ee 0%, #818cf8 45%, #f472b6 80%, #34d399 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: rainbowShift 7s ease infinite;
+    }
+
+    @keyframes rainbowShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* Custom range scrubber */
+    input[type="range"].neon-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #22d3ee var(--progress, 0%), #1e293b var(--progress, 0%));
+      outline: none;
+    }
+
+    input[type="range"].neon-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: #22d3ee;
+      border: 3px solid #060913;
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.9);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"].neon-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    input[type="range"].neon-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: #22d3ee;
+      border: 3px solid #060913;
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.9);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="min-h-screen px-4 py-6 sm:px-6 lg:px-8">
+  <div class="mx-auto max-w-6xl space-y-6">
+    <!-- Header -->
+    <header class="neon-frame p-5 sm:p-7 shadow-2xl">
+      <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div>
+          <div class="inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3 py-1 text-xs font-medium text-cyan-300 mb-2">
+            <span class="h-2 w-2 rounded-full bg-cyan-400 animate-pulse"></span>
+            Offline Interactive Slow-Mo Telemetry
+          </div>
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight neon-title-gradient">
+            Sea Turtle Daily Deaths
+          </h1>
+          <p class="mt-1 text-sm sm:text-base text-slate-400">
+            Cubic ease-in-out slow-motion line graph animation • Dec 17–30, 2026
+          </p>
+        </div>
+
+        <!-- Live Readout Pill -->
+        <div class="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-700/80 bg-slate-950/80 px-4 py-3">
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Active Date</div>
+            <div id="liveDate" class="font-mono-num text-sm sm:text-base font-semibold text-white">2026-12-17</div>
+          </div>
+          <div class="h-8 w-px bg-slate-800"></div>
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Deaths (Interp.)</div>
+            <div id="liveDeaths" class="font-mono-num text-lg sm:text-xl font-bold text-cyan-300">18.0</div>
+          </div>
+          <div class="h-8 w-px bg-slate-800"></div>
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Day</div>
+            <div id="liveDayIndex" class="font-mono-num text-sm font-semibold text-fuchsia-300">1 / 14</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Chart Card -->
+    <section class="neon-frame p-4 sm:p-6 shadow-2xl">
+      <div class="relative w-full rounded-2xl border border-slate-800/90 bg-[#070d1a] overflow-hidden" style="aspect-ratio: 16 / 8.2; min-height: 300px;">
+        <canvas id="chartCanvas" class="block h-full w-full"></canvas>
+      </div>
+
+      <!-- Controls Bar -->
+      <div class="mt-5 space-y-4">
+        <!-- Scrubber -->
+        <div class="flex items-center gap-3">
+          <span class="font-mono-num text-xs text-slate-400 w-14">Dec 17</span>
+          <input
+            id="scrubber"
+            type="range"
+            min="0"
+            max="13"
+            step="0.005"
+            value="0"
+            class="neon-slider flex-1"
+            aria-label="Timeline Scrubber"
+          />
+          <span class="font-mono-num text-xs text-slate-400 w-14 text-right">Dec 30</span>
+        </div>
+
+        <!-- Buttons & Speed -->
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button
+              id="playPauseBtn"
+              type="button"
+              class="inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-4 py-2.5 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-500/25 hover:bg-cyan-300 active:scale-[0.98] transition cursor-pointer"
+            >
+              <span id="playPauseIcon">▶</span>
+              <span id="playPauseLabel">Play</span>
+            </button>
+
+            <button
+              id="restartBtn"
+              type="button"
+              class="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-2.5 text-sm font-medium text-slate-200 hover:border-cyan-400/60 hover:text-cyan-200 active:scale-[0.98] transition cursor-pointer"
+            >
+              ↺ Restart
+            </button>
+
+            <button
+              id="audioToggleBtn"
+              type="button"
+              aria-pressed="false"
+              class="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-2.5 text-sm font-medium text-slate-300 hover:border-fuchsia-400/60 hover:text-fuchsia-200 active:scale-[0.98] transition cursor-pointer"
+            >
+              <span id="audioIcon">🔇</span>
+              <span id="audioLabel">Synth Off</span>
+            </button>
+          </div>
+
+          <!-- Speed Selector -->
+          <div class="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950/90 p-1">
+            <button data-speed="0.25" class="speed-btn rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer">0.25x Ultra</button>
+            <button data-speed="0.5" class="speed-btn rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 transition cursor-pointer">0.5x Slow-Mo</button>
+            <button data-speed="1" class="speed-btn rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer">1x Normal</button>
+            <button data-speed="2" class="speed-btn rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer">2x Fast</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Summary KPI Cards -->
+    <section class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4">
+        <div class="text-xs uppercase tracking-wider text-slate-400">Total</div>
+        <div class="font-mono-num mt-1 text-2xl font-bold text-white">118</div>
+        <div class="mt-0.5 text-[11px] text-slate-500">14 days</div>
+      </div>
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4">
+        <div class="text-xs uppercase tracking-wider text-slate-400">Mean</div>
+        <div class="font-mono-num mt-1 text-2xl font-bold text-cyan-300">8.43</div>
+        <div class="mt-0.5 text-[11px] text-slate-500">per day</div>
+      </div>
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4">
+        <div class="text-xs uppercase tracking-wider text-slate-400">Median</div>
+        <div class="font-mono-num mt-1 text-2xl font-bold text-indigo-300">7.0</div>
+        <div class="mt-0.5 text-[11px] text-slate-500">midpoint</div>
+      </div>
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4">
+        <div class="text-xs uppercase tracking-wider text-slate-400">Min</div>
+        <div class="font-mono-num mt-1 text-2xl font-bold text-emerald-300">1</div>
+        <div class="mt-0.5 text-[11px] text-slate-500">Dec 27</div>
+      </div>
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4">
+        <div class="text-xs uppercase tracking-wider text-slate-400">Max</div>
+        <div class="font-mono-num mt-1 text-2xl font-bold text-rose-400">19</div>
+        <div class="mt-0.5 text-[11px] text-slate-500">Dec 18</div>
+      </div>
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4">
+        <div class="text-xs uppercase tracking-wider text-slate-400">Std Dev</div>
+        <div class="font-mono-num mt-1 text-2xl font-bold text-fuchsia-300">5.52</div>
+        <div class="mt-0.5 text-[11px] text-slate-500">population/sample</div>
+      </div>
+    </section>
+
+    <!-- Collapsible Data Table & Export -->
+    <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-6">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <button
+          id="toggleTableBtn"
+          type="button"
+          aria-expanded="true"
+          class="inline-flex items-center gap-2 text-left text-base font-semibold text-white hover:text-cyan-300 transition cursor-pointer"
+        >
+          <span id="tableChevron">▾</span>
+          <span>Daily Dataset Table (Dec 17–30, 2026)</span>
+        </button>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="exportCsvBtn"
+            type="button"
+            class="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-cyan-400/60 hover:text-cyan-200 transition cursor-pointer"
+          >
+            Export CSV
+          </button>
+          <button
+            id="copyJsonBtn"
+            type="button"
+            class="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-fuchsia-400/60 hover:text-fuchsia-200 transition cursor-pointer"
+          >
+            Copy JSON
+          </button>
+          <span id="toastMsg" class="text-xs font-medium text-emerald-300 opacity-0 transition-opacity"></span>
+        </div>
+      </div>
+
+      <div id="tableContainer" class="mt-4 overflow-x-auto rounded-xl border border-slate-800">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-950/90 text-xs uppercase tracking-wider text-slate-400">
+            <tr>
+              <th class="px-4 py-3">#</th>
+              <th class="px-4 py-3">Date</th>
+              <th class="px-4 py-3 text-right">Deaths</th>
+              <th class="px-4 py-3">Relative Magnitude</th>
+            </tr>
+          </thead>
+          <tbody id="dataTableBody" class="divide-y divide-slate-800/80 font-mono-num"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Exact spreadsheet dataset (Dec 17–30, 2026)
+    const DATASET = [
+      { date: '2026-12-17', deaths: 18 },
+      { date: '2026-12-18', deaths: 19 },
+      { date: '2026-12-19', deaths: 7 },
+      { date: '2026-12-20', deaths: 7 },
+      { date: '2026-12-21', deaths: 8 },
+      { date: '2026-12-22', deaths: 7 },
+      { date: '2026-12-23', deaths: 4 },
+      { date: '2026-12-24', deaths: 5 },
+      { date: '2026-12-25', deaths: 4 },
+      { date: '2026-12-26', deaths: 4 },
+      { date: '2026-12-27', deaths: 1 },
+      { date: '2026-12-28', deaths: 10 },
+      { date: '2026-12-29', deaths: 8 },
+      { date: '2026-12-30', deaths: 16 }
+    ];
+
+    // DOM elements
+    const canvas = document.getElementById('chartCanvas');
+    const ctx = canvas.getContext('2d');
+    const scrubber = document.getElementById('scrubber');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const playPauseIcon = document.getElementById('playPauseIcon');
+    const playPauseLabel = document.getElementById('playPauseLabel');
+    const restartBtn = document.getElementById('restartBtn');
+    const audioToggleBtn = document.getElementById('audioToggleBtn');
+    const audioIcon = document.getElementById('audioIcon');
+    const audioLabel = document.getElementById('audioLabel');
+    const speedButtons = Array.from(document.querySelectorAll('.speed-btn'));
+    const liveDate = document.getElementById('liveDate');
+    const liveDeaths = document.getElementById('liveDeaths');
+    const liveDayIndex = document.getElementById('liveDayIndex');
+    const toggleTableBtn = document.getElementById('toggleTableBtn');
+    const tableChevron = document.getElementById('tableChevron');
+    const tableContainer = document.getElementById('tableContainer');
+    const dataTableBody = document.getElementById('dataTableBody');
+    const exportCsvBtn = document.getElementById('exportCsvBtn');
+    const copyJsonBtn = document.getElementById('copyJsonBtn');
+    const toastMsg = document.getElementById('toastMsg');
+
+    // Animation state
+    const maxSegment = DATASET.length - 1; // 13
+    let position = 0; // Continuous float in [0, 13]
+    let isPlaying = true;
+    let speed = 0.5; // Default 0.5x Slow-Mo (days per second)
+    let lastTimestamp = null;
+    let lastTriggeredDay = 0;
+
+    // Web Audio API synth state (muted by default)
+    let audioCtx = null;
+    let audioEnabled = false;
+
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function playSynthTick(deathsValue) {
+      if (!audioEnabled) return;
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        // Map deaths (1..19) to a soft pentatonic-inspired pitch
+        const normalized = Math.max(0, Math.min(1, (deathsValue - 1) / 18));
+        const freq = 260 + normalized * 460;
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.06, now + 0.08);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.045, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.18);
+      } catch (err) {
+        // Ignore audio errors on restricted devices
+      }
+    }
+
+    function getInterpolatedState(pos) {
+      const clamped = Math.max(0, Math.min(maxSegment, pos));
+      const idx = Math.floor(clamped);
+      const frac = clamped - idx;
+
+      if (idx >= maxSegment) {
+        return {
+          index: maxSegment,
+          date: DATASET[maxSegment].date,
+          deaths: DATASET[maxSegment].deaths,
+          easedPos: maxSegment
+        };
+      }
+
+      const easedFrac = easeInOutCubic(frac);
+      const start = DATASET[idx].deaths;
+      const end = DATASET[idx + 1].deaths;
+      const interpDeaths = start + (end - start) * easedFrac;
+
+      // Nearest date label for live readout
+      const activeIdx = frac < 0.5 ? idx : idx + 1;
+
+      return {
+        index: activeIdx,
+        date: DATASET[activeIdx].date,
+        deaths: interpDeaths,
+        easedPos: idx + easedFrac
+      };
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawChart() {
+      const rect = canvas.getBoundingClientRect();
+      const width = rect.width;
+      const height = rect.height;
+
+      ctx.clearRect(0, 0, width, height);
+
+      const padLeft = width < 520 ? 44 : 58;
+      const padRight = width < 520 ? 18 : 28;
+      const padTop = 28;
+      const padBottom = width < 520 ? 54 : 62;
+
+      const plotW = Math.max(10, width - padLeft - padRight);
+      const plotH = Math.max(10, height - padTop - padBottom);
+      const maxY = 22;
+
+      const xForIndex = (i) => padLeft + (i / maxSegment) * plotW;
+      const yForValue = (v) => padTop + plotH - (v / maxY) * plotH;
+
+      // Horizontal gridlines & Y labels
+      ctx.font = '600 11px "JetBrains Mono", monospace';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+
+      for (let v = 0; v <= maxY; v += 2) {
+        const y = yForValue(v);
+        ctx.strokeStyle = v === 0 ? 'rgba(148, 163, 184, 0.35)' : 'rgba(51, 65, 85, 0.45)';
+        ctx.lineWidth = v === 0 ? 1.5 : 1;
+        ctx.setLineDash(v === 0 ? [] : [4, 5]);
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(padLeft + plotW, y);
+        ctx.stroke();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(String(v), padLeft - 10, y);
+      }
+      ctx.setLineDash([]);
+
+      // X-axis labels
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      DATASET.forEach((d, i) => {
+        const x = xForIndex(i);
+        ctx.strokeStyle = 'rgba(51, 65, 85, 0.25)';
+        ctx.beginPath();
+        ctx.moveTo(x, padTop);
+        ctx.lineTo(x, padTop + plotH);
+        ctx.stroke();
+
+        const label = d.date.slice(5); // MM-DD
+        ctx.save();
+        ctx.translate(x, padTop + plotH + 10);
+        if (width < 640) {
+          ctx.rotate(-0.55);
+          ctx.textAlign = 'right';
+        }
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(label, 0, 0);
+        ctx.restore();
+      });
+
+      // Compute eased vertices up to current position
+      const state = getInterpolatedState(position);
+      const fullIdx = Math.floor(position);
+      const frac = position - fullIdx;
+      const easedFrac = fullIdx < maxSegment ? easeInOutCubic(frac) : 0;
+
+      const points = [];
+      for (let i = 0; i <= Math.min(fullIdx, maxSegment); i++) {
+        points.push({ x: xForIndex(i), y: yForValue(DATASET[i].deaths) });
+      }
+
+      let headX = xForIndex(0);
+      let headY = yForValue(DATASET[0].deaths);
+
+      if (fullIdx < maxSegment) {
+        const x0 = xForIndex(fullIdx);
+        const y0 = yForValue(DATASET[fullIdx].deaths);
+        const x1 = xForIndex(fullIdx + 1);
+        const y1 = yForValue(DATASET[fullIdx + 1].deaths);
+        headX = x0 + (x1 - x0) * easedFrac;
+        headY = y0 + (y1 - y0) * easedFrac;
+        points.push({ x: headX, y: headY });
+      } else {
+        headX = xForIndex(maxSegment);
+        headY = yForValue(DATASET[maxSegment].deaths);
+      }
+
+      // Area gradient under the drawn neon line
+      if (points.length > 1) {
+        const areaGrad = ctx.createLinearGradient(0, padTop, 0, padTop + plotH);
+        areaGrad.addColorStop(0, 'rgba(34, 211, 238, 0.34)');
+        areaGrad.addColorStop(0.6, 'rgba(167, 139, 250, 0.10)');
+        areaGrad.addColorStop(1, 'rgba(34, 211, 238, 0.0)');
+
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, padTop + plotH);
+        for (const p of points) {
+          ctx.lineTo(p.x, p.y);
+        }
+        ctx.lineTo(points[points.length - 1].x, padTop + plotH);
+        ctx.closePath();
+        ctx.fillStyle = areaGrad;
+        ctx.fill();
+      }
+
+      // Glowing neon cyan line
+      if (points.length > 1) {
+        ctx.save();
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 3.5;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.shadowColor = 'rgba(34, 211, 238, 0.9)';
+        ctx.shadowBlur = 16;
+
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, points[0].y);
+        for (let i = 1; i < points.length; i++) {
+          ctx.lineTo(points[i].x, points[i].y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Recorded nodes passed so far
+      for (let i = 0; i <= Math.min(fullIdx, maxSegment); i++) {
+        const px = xForIndex(i);
+        const py = yForValue(DATASET[i].deaths);
+        ctx.beginPath();
+        ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#060913';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#67e8f9';
+        ctx.stroke();
+      }
+
+      // Active animated marker + halo
+      const pulse = 1 + 0.25 * Math.sin(performance.now() * 0.008);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(headX, headY, 12 * pulse, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(244, 114, 182, 0.22)';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(headX, headY, 6.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#f472b6';
+      ctx.shadowColor = '#f472b6';
+      ctx.shadowBlur = 18;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(headX, headY, 3, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.restore();
+
+      // Floating callout badge near active head
+      const badgeText = `${state.date}  •  ${state.deaths.toFixed(1)}`;
+      ctx.font = '600 12px "JetBrains Mono", monospace';
+      const textW = ctx.measureText(badgeText).width;
+      const boxW = textW + 22;
+      const boxH = 28;
+      let boxX = headX - boxW / 2;
+      boxX = Math.max(padLeft + 4, Math.min(width - padRight - boxW - 4, boxX));
+      let boxY = headY - boxH - 16;
+      if (boxY < padTop + 4) {
+        boxY = headY + 16;
+      }
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(9, 14, 28, 0.92)';
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.8)';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxW, boxH, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(badgeText, boxX + boxW / 2, boxY + boxH / 2 + 0.5);
+      ctx.restore();
+
+      // Update live readout DOM
+      liveDate.textContent = state.date;
+      liveDeaths.textContent = state.deaths.toFixed(1);
+      liveDayIndex.textContent = `${state.index + 1} / ${DATASET.length}`;
+
+      // Sync scrubber visual fill
+      scrubber.value = String(position);
+      const pct = (position / maxSegment) * 100;
+      scrubber.style.setProperty('--progress', `${pct}%`);
+    }
+
+    function updatePlayButtonUI() {
+      if (isPlaying) {
+        playPauseIcon.textContent = '❚❚';
+        playPauseLabel.textContent = 'Pause';
+      } else {
+        playPauseIcon.textContent = '▶';
+        playPauseLabel.textContent = 'Play';
+      }
+    }
+
+    function animate(timestamp) {
+      if (lastTimestamp === null) lastTimestamp = timestamp;
+      const dt = Math.min(0.1, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      if (isPlaying) {
+        position += dt * speed;
+        if (position >= maxSegment) {
+          position = maxSegment;
+          isPlaying = false;
+          updatePlayButtonUI();
+        }
+
+        const currentDay = Math.floor(position);
+        if (currentDay > lastTriggeredDay) {
+          lastTriggeredDay = currentDay;
+          playSynthTick(DATASET[currentDay].deaths);
+        }
+      }
+
+      drawChart();
+      requestAnimationFrame(animate);
+    }
+
+    // Event listeners
+    playPauseBtn.addEventListener('click', () => {
+      if (!isPlaying && position >= maxSegment) {
+        position = 0;
+        lastTriggeredDay = 0;
+      }
+      isPlaying = !isPlaying;
+      updatePlayButtonUI();
+    });
+
+    restartBtn.addEventListener('click', () => {
+      position = 0;
+      lastTriggeredDay = 0;
+      isPlaying = true;
+      updatePlayButtonUI();
+      playSynthTick(DATASET[0].deaths);
+      drawChart();
+    });
+
+    scrubber.addEventListener('input', (e) => {
+      isPlaying = false;
+      updatePlayButtonUI();
+      position = parseFloat(e.target.value);
+      lastTriggeredDay = Math.floor(position);
+      drawChart();
+    });
+
+    speedButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        speed = parseFloat(btn.dataset.speed);
+        speedButtons.forEach((b) => {
+          b.className = 'speed-btn rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer';
+        });
+        btn.className = 'speed-btn rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 transition cursor-pointer';
+      });
+    });
+
+    audioToggleBtn.addEventListener('click', () => {
+      audioEnabled = !audioEnabled;
+      audioToggleBtn.setAttribute('aria-pressed', String(audioEnabled));
+      if (audioEnabled) {
+        audioIcon.textContent = '🔊';
+        audioLabel.textContent = 'Synth On';
+        playSynthTick(DATASET[Math.min(maxSegment, Math.floor(position))].deaths);
+      } else {
+        audioIcon.textContent = '🔇';
+        audioLabel.textContent = 'Synth Off';
+      }
+    });
+
+    toggleTableBtn.addEventListener('click', () => {
+      const isHidden = tableContainer.classList.toggle('hidden');
+      toggleTableBtn.setAttribute('aria-expanded', String(!isHidden));
+      tableChevron.textContent = isHidden ? '▸' : '▾';
+    });
+
+    function showToast(msg) {
+      toastMsg.textContent = msg;
+      toastMsg.classList.remove('opacity-0');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        toastMsg.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    exportCsvBtn.addEventListener('click', () => {
+      const lines = ['date,deaths', ...DATASET.map((r) => `${r.date},${r.deaths}`)];
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'sea_turtle_daily_deaths_2026-12-17_to_2026-12-30.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('CSV downloaded');
+    });
+
+    copyJsonBtn.addEventListener('click', () => {
+      const jsonText = JSON.stringify(DATASET, null, 2);
+      const ta = document.createElement('textarea');
+      ta.value = jsonText;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('JSON copied');
+      } catch (err) {
+        showToast('Copy failed');
+      }
+      document.body.removeChild(ta);
+    });
+
+    // Populate table
+    function renderTable() {
+      const maxVal = Math.max(...DATASET.map((d) => d.deaths));
+      dataTableBody.innerHTML = DATASET.map((row, idx) => {
+        const widthPct = Math.round((row.deaths / maxVal) * 100);
+        const isMax = row.deaths === 19;
+        const isMin = row.deaths === 1;
+        const barColor = isMax
+          ? 'bg-rose-400'
+          : isMin
+          ? 'bg-emerald-400'
+          : 'bg-cyan-400';
+
+        return `
+          <tr class="hover:bg-slate-800/50 transition">
+            <td class="px-4 py-2.5 text-slate-400">${idx + 1}</td>
+            <td class="px-4 py-2.5 text-slate-200">${row.date}</td>
+            <td class="px-4 py-2.5 text-right font-semibold ${isMax ? 'text-rose-400' : isMin ? 'text-emerald-400' : 'text-cyan-300'}">${row.deaths}</td>
+            <td class="px-4 py-2.5 w-44 sm:w-64">
+              <div class="h-2.5 w-full rounded-full bg-slate-800 overflow-hidden">
+                <div class="h-full rounded-full ${barColor}" style="width: ${widthPct}%"></div>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+      drawChart();
+    });
+
+    // Init
+    resizeCanvas();
+    renderTable();
+    updatePlayButtonUI();
+    drawChart();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
